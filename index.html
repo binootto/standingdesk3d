@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Estação de Trabalho Industrial 3D — 2,30m x 0,60m x 1,03m</title>
+  <style>
+    :root {
+      --bg-panel: rgba(16, 18, 23, 0.86);
+      --border-panel: rgba(255, 255, 255, 0.13);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --btn-bg: rgba(255, 255, 255, 0.07);
+      --btn-hover: rgba(255, 255, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14171d;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Superior Esquerdo: Ficha Técnica */
+    .hud-header {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 14px 18px;
+      max-width: 345px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hud-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .btn-back-site {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: all 0.18s ease;
+    }
+
+    .btn-back-site:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .hud-header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .hud-header p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid var(--border-panel);
+      padding-top: 10px;
+    }
+
+    .spec-item span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .spec-item strong {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    #btn-toggle-info {
+      display: none;
+    }
+
+    /* HUD Superior Direito: Modos de Inspeção e Exportação */
+    .hud-tools {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 12px;
+      max-width: 265px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 9px 13px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--btn-hover);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: #f87171;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Botão Destaque Exportar .GLB */
+    #btn-export-glb {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(110, 231, 183, 0.45);
+      color: #ffffff;
+      font-weight: 600;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    #btn-export-glb:hover {
+      background: linear-gradient(135deg, #059669, #047857);
+      border-color: #a7f3d0;
+    }
+
+    #btn-export-glb:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* Botão Link Projeto Real */
+    .btn-real-project {
+      appearance: none;
+      text-decoration: none;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      color: #dbeafe;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 9px 13px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .btn-real-project:hover {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: rgba(147, 197, 253, 0.65);
+      color: #ffffff;
+    }
+
+    .btn-real-project:active {
+      transform: scale(0.97);
+    }
+
+    /* Bloco informativo de visualização no GLB Viewer */
+    .glb-viewer-hint {
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: normal;
+      user-select: text;
+    }
+
+    .glb-viewer-hint a {
+      color: #6ee7b7;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      transition: color 0.15s ease;
+    }
+
+    .glb-viewer-hint a:hover {
+      color: #a7f3d0;
+    }
+
+    /* HUD Inferior: Câmeras Rápidas */
+    .hud-cameras {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 24px);
+      z-index: 10;
+    }
+
+    .hud-cameras button {
+      justify-content: center;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(15, 17, 21, 0.72);
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9;
+    }
+
+    /* Toast de Notificação */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: rgba(16, 185, 129, 0.95);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsividade Mobile e Tablets */
+    @media (max-width: 820px) {
+      .hud-header {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        padding: 10px 14px;
+      }
+
+      .hud-header p {
+        display: none;
+      }
+
+      #btn-toggle-info {
+        display: inline-flex;
+        padding: 4px 9px;
+        min-height: 26px;
+        font-size: 11px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .hud-header.collapsed .specs-grid {
+        display: none;
+      }
+
+      .hud-tools {
+        top: auto;
+        bottom: 68px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+        padding: 8px;
+      }
+
+      .hud-tools button {
+        justify-content: center;
+        font-size: 11px;
+        padding: 8px 8px;
+        min-height: 38px;
+      }
+
+      #btn-export-glb {
+        grid-column: span 2;
+      }
+
+      .btn-real-project {
+        grid-column: span 2;
+        font-size: 11px;
+        padding: 8px 8px;
+        min-height: 38px;
+      }
+
+      .glb-viewer-hint {
+        grid-column: span 2;
+        font-size: 10.5px;
+        padding: 6px 9px;
+      }
+
+      .hud-cameras {
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        transform: none;
+        max-width: none;
+        justify-content: flex-start;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 6px;
+      }
+
+      .hud-cameras::-webkit-scrollbar {
+        display: none;
+      }
+
+      .hud-cameras button {
+        font-size: 11px;
+        padding: 7px 11px;
+        min-height: 36px;
+        flex-shrink: 0;
+      }
+
+      .hint-bar {
+        display: none;
+      }
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      .hud-header {
+        max-width: 250px;
+        right: auto;
+      }
+      .hud-header .specs-grid {
+        display: none;
+      }
+      .hud-tools {
+        top: 10px;
+        bottom: auto;
+        left: auto;
+        right: 10px;
+        display: flex;
+        flex-direction: column;
+        max-width: 215px;
+      }
+      #btn-export-glb,
+      .btn-real-project,
+      .glb-viewer-hint {
+        grid-column: span 1;
+      }
+      .glb-viewer-hint {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="toast">Arquivo estacao-de-trabalho-industrial.glb exportado!</div>
+
+  <aside class="hud-header collapsed" id="hud-header">
+    <div class="hud-top-row">
+      <span class="hud-badge">Estúdio 3D • glTF 2.0</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="btn-toggle-info" type="button">Medidas</button>
+        <a href="https://binootto.github.io/" class="btn-back-site" title="Voltar para binootto.github.io">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Voltar ao Site
+        </a>
+      </div>
+    </div>
+    <h1>Estação de Trabalho Industrial</h1>
+    <p>Tampo e 5 gavetas em madeira nobre, estrutura em metalon preto fosco com 6 pés, laterais híbridas (madeira superior e chapa preta com barras verticais), portas de tela expandida à esquerda e portas vermelhas estilo contêiner à direita.</p>
+    <div class="specs-grid">
+      <div class="spec-item">
+        <span>Comprimento</span>
+        <strong>2,30 m</strong>
+      </div>
+      <div class="spec-item">
+        <span>Profundidade</span>
+        <strong>0,60 m</strong>
+      </div>
+      <div class="spec-item">
+        <span>Altura</span>
+        <strong>1,03 m</strong>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="hud-tools">
+    <button id="btn-export-glb" title="Exportar modelo 3D em formato glTF binário (.glb)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>Baixar Modelo (.GLB)</span>
+    </button>
+    <a href="https://github.com/binootto/standingdesk3d/blob/main/esta%C3%A7%C3%A3odetrabalho.jpeg" target="_blank" rel="noopener noreferrer" class="btn-real-project" title="Visualizar foto do projeto real construído">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <span>Projeto Real</span>
+    </a>
+    <p class="glb-viewer-hint">
+      Caso tenha interesse, você pode baixar o arquivo .glb (<a href="#" id="link-download-glb">download glb</a>) e visualizar o projeto no nosso visualizador GLB simplificado aqui no navegador: <a href="https://binootto.github.io/glbviewer3d/" target="_blank" rel="noopener noreferrer">glb viewer 3d</a>.
+    </p>
+    <button id="btn-doors" title="Abrir ou fechar portas inferiores">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>
+      </svg>
+      <span>Portas</span>
+    </button>
+    <button id="btn-drawers" title="Abrir ou fechar todas as 5 gavetas">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/>
+      </svg>
+      <span>Gavetas (5)</span>
+    </button>
+    <button id="btn-dimensions" class="active" title="Exibir ou ocultar linhas de cota 3D">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 6H3M21 18H3M6 3v18M18 3v18"/>
+      </svg>
+      <span>Cotas 3D</span>
+    </button>
+    <button id="btn-wireframe" title="Alternar visualização de malha estrutural">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      <span>Raio-X</span>
+    </button>
+  </aside>
+
+  <div class="hint-bar">Arraste para girar 360° • Scroll para zoom • Botão direito para mover</div>
+
+  <nav class="hud-cameras" aria-label="Vistas de Câmera">
+    <button data-view="iso" class="active">Isométrica</button>
+    <button data-view="front">Frontal</button>
+    <button data-view="side">Lateral</button>
+    <button data-view="top">Superior</button>
+    <button data-view="detail">Detalhe Contêiner</button>
+  </nav>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. RENDERER CINEMATOGRÁFICO, CÂMERA RESPONSIVA & PÓS-PROCESSAMENTO
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161920);
+    scene.fog = new THREE.FogExp2(0x161920, 0.05);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 50);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.13,
+      0.42,
+      0.90
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = true;
+    controls.target.set(0, 0.52, 0);
+    controls.minDistance = 0.65;
+    controls.maxDistance = 10.5;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN
+    };
+
+    // =========================================================================
+    // 2. ESTÚDIO VIRTUAL HDRI PROCEDURAL (SOFTBOXES PARA REFLEXOS REALISTAS)
+    // =========================================================================
+    function createStudioEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+
+      const studioScene = new THREE.Scene();
+      studioScene.background = new THREE.Color(0x1c2029);
+
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(18, 32, 24),
+        new THREE.MeshBasicMaterial({ color: 0x242934, side: THREE.BackSide })
+      );
+      studioScene.add(dome);
+
+      const addSoftbox = (w, h, color, intensity, pos, lookAt) => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(color).multiplyScalar(intensity),
+            side: THREE.DoubleSide
+          })
+        );
+        mesh.position.set(...pos);
+        mesh.lookAt(...lookAt);
+        studioScene.add(mesh);
+      };
+
+      addSoftbox(7, 4, 0xfff5e8, 3.0, [-5.5, 6.5, 5.5], [0, 0.5, 0]);
+      addSoftbox(2.5, 8, 0xdbeafe, 2.5, [6.5, 4.0, -3.5], [0, 0.5, 0]);
+      addSoftbox(8, 3, 0xffffff, 2.1, [0, 8.5, 1.2], [0, 0.5, 0]);
+      addSoftbox(6, 3, 0xe2e8f0, 1.2, [2.0, 1.5, 7.0], [0, 0.5, 0]);
+
+      const envRT = pmrem.fromScene(studioScene, 0.035);
+      scene.environment = envRT.texture;
+      pmrem.dispose();
+    }
+    createStudioEnvironment();
+
+    // =========================================================================
+    // 3. ILUMINAÇÃO DIRETA & CHÃO DE ESTÚDIO (NÃO EXPORTADOS NO GLB)
+    // =========================================================================
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e222b, 0.42));
+
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.15);
+    keyLight.position.set(3.2, 5.2, 3.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 14;
+    const dShadow = 2.0;
+    keyLight.shadow.camera.left = -dShadow;
+    keyLight.shadow.camera.right = dShadow;
+    keyLight.shadow.camera.top = dShadow;
+    keyLight.shadow.camera.bottom = -dShadow;
+    keyLight.shadow.bias = -0.0003;
+    keyLight.shadow.normalBias = 0.015;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xcbd5e1, 0.95);
+    rimLight.position.set(-3.8, 3.0, -3.2);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0xffedd5, 0.85, 8);
+    fillLight.position.set(-2.2, 1.6, 2.8);
+    scene.add(fillLight);
+
+    function createStudioFloor() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
+      grad.addColorStop(0.0, '#2a2f3a');
+      grad.addColorStop(0.35, '#1f232c');
+      grad.addColorStop(0.75, '#161920');
+      grad.addColorStop(1.0, '#161920');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 20000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.016)' : 'rgba(0,0,0,0.022)';
+        ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+      }
+
+      const floorTex = new THREE.CanvasTexture(canvas);
+      floorTex.colorSpace = THREE.SRGBColorSpace;
+      floorTex.anisotropy = 8;
+
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(14, 64),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.86, metalness: 0.08 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = 512;
+      shadowCanvas.height = 256;
+      const sCtx = shadowCanvas.getContext('2d');
+      sCtx.filter = 'blur(18px)';
+      sCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      sCtx.fillRect(46, 54, 420, 148);
+
+      sCtx.filter = 'blur(5px)';
+      sCtx.fillStyle = 'rgba(0, 0, 0, 0.92)';
+      [[48, 56], [246, 56], [442, 56], [48, 182], [246, 182], [442, 182]].forEach(([fx, fy]) => {
+        sCtx.beginPath();
+        sCtx.arc(fx + 10, fy + 10, 13, 0, Math.PI * 2);
+        sCtx.fill();
+      });
+
+      const contactPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.65, 0.95),
+        new THREE.MeshBasicMaterial({
+          map: new THREE.CanvasTexture(shadowCanvas),
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.88
+        })
+      );
+      contactPlane.rotation.x = -Math.PI / 2;
+      contactPlane.position.y = 0.0015;
+      scene.add(contactPlane);
+    }
+    createStudioFloor();
+
+    // =========================================================================
+    // 4. GERADORES DE TEXTURAS PROCEDURAIS PBR (1024x1024 + SRGBColorSpace)
+    // =========================================================================
+    function heightToNormalTexture(heightCanvas, strength = 2.0, repeatX = 1, repeatY = 1) {
+      const w = heightCanvas.width;
+      const h = heightCanvas.height;
+      const srcData = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+
+      const normCanvas = document.createElement('canvas');
+      normCanvas.width = w;
+      normCanvas.height = h;
+      const dstCtx = normCanvas.getContext('2d');
+      const dstImg = dstCtx.createImageData(w, h);
+      const dstData = dstImg.data;
+
+      const getH = (x, y) => {
+        const wx = (x + w) % w;
+        const wy = (y + h) % h;
+        return srcData[(wy * w + wx) * 4] / 255.0;
+      };
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const tl = getH(x - 1, y - 1);
+          const t  = getH(x,     y - 1);
+          const tr = getH(x + 1, y - 1);
+          const l  = getH(x - 1, y);
+          const r  = getH(x + 1, y);
+          const bl = getH(x - 1, y + 1);
+          const b  = getH(x,     y + 1);
+          const br = getH(x + 1, y + 1);
+
+          const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+          const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+
+          let nx = -dx * strength;
+          let ny = -dy * strength;
+          let nz = 1.0;
+          const invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+          nx *= invLen;
+          ny *= invLen;
+          nz *= invLen;
+
+          const idx = (y * w + x) * 4;
+          dstData[idx]     = (nx * 0.5 + 0.5) * 255;
+          dstData[idx + 1] = (ny * 0.5 + 0.5) * 255;
+          dstData[idx + 2] = (nz * 0.5 + 0.5) * 255;
+          dstData[idx + 3] = 255;
+        }
+      }
+      dstCtx.putImageData(dstImg, 0, 0);
+
+      const tex = new THREE.CanvasTexture(normCanvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // 4A. MADEIRA NOBRE AVERMELHADA / ACASTANHADA (1024x1024)
+    function createNobleWoodPBRMaps() {
+      const size = 1024;
+      const albedoCanvas = document.createElement('canvas');
+      const roughCanvas  = document.createElement('canvas');
+      const heightCanvas = document.createElement('canvas');
+      albedoCanvas.width = roughCanvas.width = heightCanvas.width = size;
+      albedoCanvas.height = roughCanvas.height = heightCanvas.height = size;
+
+      const aCtx = albedoCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+      const hCtx = heightCanvas.getContext('2d');
+
+      const aImg = aCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+      const hImg = hCtx.createImageData(size, size);
+
+      const knots = [
+        { x: 250, y: 215, rx: 110, ry: 24, str: 2.3 },
+        { x: 760, y: 685, rx: 125, ry: 28, str: 2.7 },
+        { x: 495, y: 880, rx: 85, ry: 20, str: 1.8 }
+      ];
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+
+      for (let y = 0; y < size; y++) {
+        const plankIdx = Math.floor(y / plankH);
+        const plankToneShift = ((plankIdx * 37) % 10 - 5) * 2.0;
+        const plankPhase = plankIdx * 17.3;
+
+        for (let x = 0; x < size; x++) {
+          let distortion = 0;
+          let knotDark = 0;
+
+          for (let k = 0; k < knots.length; k++) {
+            const dx = (x - knots[k].x) / knots[k].rx;
+            const dy = (y - knots[k].y) / knots[k].ry;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 4.5) {
+              const falloff = Math.exp(-distSq * 1.35);
+              distortion += falloff * knots[k].str;
+              if (distSq < 0.35) {
+                knotDark += (0.35 - distSq) * 85;
+              }
+            }
+          }
+
+          const wave1 = Math.sin(x * 0.008 + plankPhase) * 13;
+          const wave2 = Math.sin(x * 0.023 + y * 0.012 + plankPhase) * 4.5;
+          const coordY = y + wave1 + wave2 + distortion * 18;
+
+          const ringVal = Math.sin(coordY * 0.36 + Math.sin(x * 0.015 + coordY * 0.05) * 2.3);
+          const fineFiber = Math.sin(y * 1.95 + Math.sin(x * 0.09) * 3.0) * 0.5 + 0.5;
+
+          const hash = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+          const rand = hash - Math.floor(hash);
+          const isPore = (rand > 0.968 && Math.abs(ringVal) > 0.45) ? 1.0 : 0.0;
+
+          const distToSeam = Math.min(y % plankH, plankH - (y % plankH));
+          const seamShadow = distToSeam < 2 ? (2 - distToSeam) * 16 : 0;
+
+          const t = ringVal * 0.5 + 0.5;
+          const r = 132 + t * 44 + plankToneShift - knotDark - isPore * 42 - seamShadow + (fineFiber - 0.5) * 9;
+          const g =  72 + t * 28 + plankToneShift * 0.75 - knotDark * 0.85 - isPore * 30 - seamShadow * 0.8 + (fineFiber - 0.5) * 7;
+          const b =  40 + t * 18 + plankToneShift * 0.5 - knotDark * 0.7 - isPore * 18 - seamShadow * 0.6 + (fineFiber - 0.5) * 5;
+
+          const hVal = 135 + t * 45 + (fineFiber - 0.5) * 24 - isPore * 95 - seamShadow * 3.5;
+          const roughVal = 96 + (1 - t) * 26 + isPore * 110 + seamShadow * 4 + (1 - fineFiber) * 16;
+
+          const idx = (y * size + x) * 4;
+          aImg.data[idx]     = Math.max(0, Math.min(255, r));
+          aImg.data[idx + 1] = Math.max(0, Math.min(255, g));
+          aImg.data[idx + 2] = Math.max(0, Math.min(255, b));
+          aImg.data[idx + 3] = 255;
+
+          hImg.data[idx] = hImg.data[idx + 1] = hImg.data[idx + 2] = Math.max(0, Math.min(255, hVal));
+          hImg.data[idx + 3] = 255;
+
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = Math.max(35, Math.min(245, roughVal));
+          rImg.data[idx + 3] = 255;
+        }
+      }
+
+      aCtx.putImageData(aImg, 0, 0);
+      hCtx.putImageData(hImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(albedoCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.anisotropy = 8;
+
+      const normalMap = heightToNormalTexture(heightCanvas, 1.85, 1, 1);
+
+      return { map, roughnessMap, normalMap };
+    }
+
+    // 4B. CHAPA CORRUGADA VERMELHA ESTILO CONTÊINER (#a8201a - 1024x1024)
+    function createContainerRedPBRMaps() {
+      const size = 1024;
+      const albedoCanvas = document.createElement('canvas');
+      const heightCanvas = document.createElement('canvas');
+      albedoCanvas.width = heightCanvas.width = size;
+      albedoCanvas.height = heightCanvas.height = size;
+
+      const aCtx = albedoCanvas.getContext('2d');
+      const hCtx = heightCanvas.getContext('2d');
+
+      const aImg = aCtx.createImageData(size, size);
+      const hImg = hCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const ny = y / size;
+        // 4 corrugações trapezoidais horizontais bem marcadas
+        const wave = Math.sin(ny * Math.PI * 8);
+        const trap = Math.max(-1, Math.min(1, wave * 1.85));
+
+        for (let x = 0; x < size; x++) {
+          const hash = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+          const grain = (hash - Math.floor(hash) - 0.5) * 6;
+
+          // Base vermelha industrial #a8201a (R:168, G:32, B:26) com sombreamento sutil nas dobras
+          const r = 168 + trap * 14 + grain;
+          const g =  32 + trap * 5 + grain * 0.4;
+          const b =  26 + trap * 4 + grain * 0.4;
+
+          const hVal = 128 + trap * 85 + grain * 2;
+
+          const idx = (y * size + x) * 4;
+          aImg.data[idx]     = Math.max(0, Math.min(255, r));
+          aImg.data[idx + 1] = Math.max(0, Math.min(255, g));
+          aImg.data[idx + 2] = Math.max(0, Math.min(255, b));
+          aImg.data[idx + 3] = 255;
+
+          hImg.data[idx] = hImg.data[idx + 1] = hImg.data[idx + 2] = Math.max(0, Math.min(255, hVal));
+          hImg.data[idx + 3] = 255;
+        }
+      }
+
+      aCtx.putImageData(aImg, 0, 0);
+      hCtx.putImageData(hImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(albedoCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const normalMap = heightToNormalTexture(heightCanvas, 2.2, 1, 1);
+      return { map, normalMap };
+    }
+
+    // 4C. AÇO GALVANIZADO PARA FERRAGENS (1024x1024 + SRGBColorSpace)
+    function createGalvanizedHardwareMaps() {
+      const size = 1024;
+      const albedoCanvas = document.createElement('canvas');
+      const heightCanvas = document.createElement('canvas');
+      albedoCanvas.width = heightCanvas.width = size;
+      albedoCanvas.height = heightCanvas.height = size;
+
+      const aCtx = albedoCanvas.getContext('2d');
+      const hCtx = heightCanvas.getContext('2d');
+
+      aCtx.fillStyle = '#cbd2da';
+      aCtx.fillRect(0, 0, size, size);
+      hCtx.fillStyle = '#808080';
+      hCtx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 480; i++) {
+        const cx = Math.random() * size;
+        const cy = Math.random() * size;
+        const radius = 10 + Math.random() * 24;
+        const sides = 5 + Math.floor(Math.random() * 4);
+        const shade = 175 + Math.floor(Math.random() * 62);
+        const hShade = 112 + Math.floor(Math.random() * 32);
+
+        aCtx.beginPath();
+        hCtx.beginPath();
+        for (let s = 0; s < sides; s++) {
+          const ang = (s / sides) * Math.PI * 2 + (i * 0.7);
+          const rad = radius * (0.65 + ((s * 19 + i) % 10) * 0.045);
+          const vx = cx + Math.cos(ang) * rad;
+          const vy = cy + Math.sin(ang) * rad;
+          if (s === 0) {
+            aCtx.moveTo(vx, vy);
+            hCtx.moveTo(vx, vy);
+          } else {
+            aCtx.lineTo(vx, vy);
+            hCtx.lineTo(vx, vy);
+          }
+        }
+        aCtx.closePath();
+        hCtx.closePath();
+        aCtx.fillStyle = `rgba(${shade}, ${shade + 3}, ${shade + 6}, 0.55)`;
+        aCtx.fill();
+        hCtx.fillStyle = `rgba(${hShade}, ${hShade}, ${hShade}, 0.45)`;
+        hCtx.fill();
+      }
+
+      const map = new THREE.CanvasTexture(albedoCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const normalMap = heightToNormalTexture(heightCanvas, 1.15, 2, 2);
+      return { map, normalMap };
+    }
+
+    // 4D. TELA METÁLICA EXPANDIDA PRETA (1024x1024 + SRGBColorSpace + alphaMap)
+    function createExpandedMeshPBR() {
+      const size = 1024;
+      const albedoCanvas = document.createElement('canvas');
+      const alphaCanvas  = document.createElement('canvas');
+      const heightCanvas = document.createElement('canvas');
+      albedoCanvas.width = alphaCanvas.width = heightCanvas.width = size;
+      albedoCanvas.height = alphaCanvas.height = heightCanvas.height = size;
+
+      const aCtx = albedoCanvas.getContext('2d');
+      const alCtx = alphaCanvas.getContext('2d');
+      const hCtx = heightCanvas.getContext('2d');
+
+      aCtx.fillStyle = '#121417';
+      aCtx.fillRect(0, 0, size, size);
+      alCtx.fillStyle = '#000000';
+      alCtx.fillRect(0, 0, size, size);
+      hCtx.fillStyle = '#000000';
+      hCtx.fillRect(0, 0, size, size);
+
+      const cols = 10;
+      const rows = 20;
+      const dx = size / cols;
+      const dy = size / rows;
+
+      const drawGrid = (ctx, strokeStyle, lineW) => {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = 'square';
+        for (let r = -1; r <= rows + 1; r++) {
+          for (let c = -1; c <= cols + 1; c++) {
+            const cx = c * dx + (r % 2 === 0 ? 0 : dx * 0.5);
+            const cy = r * dy;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - dy * 0.5);
+            ctx.lineTo(cx + dx * 0.5, cy);
+            ctx.lineTo(cx, cy + dy * 0.5);
+            ctx.lineTo(cx - dx * 0.5, cy);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      };
+
+      drawGrid(aCtx, '#1a1c20', 13.5);
+      drawGrid(aCtx, '#333842', 4.5);
+      drawGrid(alCtx, '#ffffff', 14.0);
+      drawGrid(hCtx, '#b5b5b5', 13.5);
+      drawGrid(hCtx, '#ffffff', 5.0);
+
+      const map = new THREE.CanvasTexture(albedoCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(3.2, 2.8);
+      map.anisotropy = 8;
+
+      const alphaMap = new THREE.CanvasTexture(alphaCanvas);
+      alphaMap.wrapS = alphaMap.wrapT = THREE.RepeatWrapping;
+      alphaMap.repeat.set(3.2, 2.8);
+
+      const normalMap = heightToNormalTexture(heightCanvas, 2.1, 3.2, 2.8);
+      return { map, alphaMap, normalMap };
+    }
+
+    const woodMaps = createNobleWoodPBRMaps();
+    const containerRedMaps = createContainerRedPBRMaps();
+    const galvMaps = createGalvanizedHardwareMaps();
+    const meshMaps = createExpandedMeshPBR();
+
+    // =========================================================================
+    // 5. MATERIAIS FISICAMENTE REALISTAS (MeshStandardMaterial compatível glTF 2.0)
+    // =========================================================================
+    const woodMaterial = new THREE.MeshStandardMaterial({
+      name: 'Madeira_Nobre_Acetinada',
+      map: woodMaps.map,
+      roughnessMap: woodMaps.roughnessMap,
+      normalMap: woodMaps.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.72,
+      metalness: 0.0
+    });
+
+    const blackSteelMaterial = new THREE.MeshStandardMaterial({
+      name: 'Aco_Preto_Fosco',
+      color: 0x1a1a1a,
+      roughness: 0.45,
+      metalness: 0.6
+    });
+
+    const containerRedMaterial = new THREE.MeshStandardMaterial({
+      name: 'Chapa_Container_Vermelho',
+      map: containerRedMaps.map,
+      normalMap: containerRedMaps.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      color: 0xffffff,
+      roughness: 0.4,
+      metalness: 0.3
+    });
+
+    const galvanizedMaterial = new THREE.MeshStandardMaterial({
+      name: 'Aco_Galvanizado_Ferragens',
+      map: galvMaps.map,
+      normalMap: galvMaps.normalMap,
+      normalScale: new THREE.Vector2(0.3, 0.3),
+      color: 0xd8dee6,
+      roughness: 0.3,
+      metalness: 0.85
+    });
+
+    const expandedMeshMaterial = new THREE.MeshStandardMaterial({
+      name: 'Tela_Expandida_Preta',
+      map: meshMaps.map,
+      alphaMap: meshMaps.alphaMap,
+      normalMap: meshMaps.normalMap,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
+      roughness: 0.45,
+      metalness: 0.65
+    });
+
+    const rubberMaterial = new THREE.MeshStandardMaterial({
+      name: 'Sapata_Borracha',
+      color: 0x111215,
+      roughness: 0.88,
+      metalness: 0.05
+    });
+
+    const allMaterials = [
+      woodMaterial,
+      blackSteelMaterial,
+      containerRedMaterial,
+      galvanizedMaterial,
+      expandedMeshMaterial,
+      rubberMaterial
+    ];
+
+    // =========================================================================
+    // 6. CONSTRUÇÃO DO MODELO 3D ("Estacao_de_Trabalho_Industrial")
+    //    Base dos pés em Y = 0 | Centralizado em X = 0, Z = 0
+    //    Dimensões Exatas: 2,30m (X) x 0,60m (Z) x 1,03m (Y)
+    // =========================================================================
+    const W = 2.30;
+    const D = 0.60;
+    const H = 1.03;
+
+    const footH = 0.125;        // Altura livre do chão até a travessa inferior (12,5 cm)
+    const topThick = 0.042;     // Espessura do tampo maciço de madeira (4,2 cm)
+    const topOverhang = 0.014;  // Projeção perimetral sutil do tampo sobre a estrutura metálica
+    const tube = 0.030;         // Perfil tubular metalon 30x30 mm
+
+    const frameW = W - topOverhang * 2; // 2,272 m
+    const frameD = D - topOverhang * 2; // 0,572 m
+    const bodyBottom = footH;
+    const bodyTop = H - topThick;       // 0,988 m
+    const bodyH = bodyTop - bodyBottom; // 0,863 m
+
+    const upperRowH = 0.245;            // Faixa superior das 3 gavetas largas
+    const upperDividerY = bodyTop - upperRowH;
+    const lowerRowH = upperDividerY - bodyBottom;
+
+    // Grupo raiz exportável exclusivamente no .GLB
+    const aparadorGroup = new THREE.Group();
+    aparadorGroup.name = 'Estacao_de_Trabalho_Industrial';
+    scene.add(aparadorGroup);
+
+    const structureGroup = new THREE.Group();
+    structureGroup.name = 'Estrutura_Metal_Preto_Fosco';
+    aparadorGroup.add(structureGroup);
+
+    const panelsGroup = new THREE.Group();
+    panelsGroup.name = 'Paineis_Laterais_e_Internos';
+    aparadorGroup.add(panelsGroup);
+
+    const drawersParentGroup = new THREE.Group();
+    drawersParentGroup.name = 'Gavetas_Madeira';
+    aparadorGroup.add(drawersParentGroup);
+
+    const meshDoorsParentGroup = new THREE.Group();
+    meshDoorsParentGroup.name = 'Portas_Tela_Metalica';
+    aparadorGroup.add(meshDoorsParentGroup);
+
+    const containerDoorsParentGroup = new THREE.Group();
+    containerDoorsParentGroup.name = 'Portas_Container_Vermelho';
+    aparadorGroup.add(containerDoorsParentGroup);
+
+    function createBeveledMesh(w, h, d, radius, mat, x, y, z, parent, name = '') {
+      const safeRadius = Math.min(radius, w * 0.45, h * 0.45, d * 0.45);
+      const geo = new RoundedBoxGeometry(w, h, d, 3, safeRadius);
+      const mesh = new THREE.Mesh(geo, mat);
+      if (name) mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    const boltGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.0035, 8);
+    boltGeo.rotateX(Math.PI / 2);
+    function addBolt(x, y, z, parent) {
+      const bolt = new THREE.Mesh(boltGeo, galvanizedMaterial);
+      bolt.position.set(x, y, z);
+      bolt.castShadow = true;
+      parent.add(bolt);
+      return bolt;
+    }
+
+    // -------------------------------------------------------------------------
+    // A. TAMPO SUPERIOR EM MADEIRA NOBRE (2,30m x 0,60m x 0,042m)
+    // -------------------------------------------------------------------------
+    createBeveledMesh(W, topThick, D, 0.0045, woodMaterial, 0, H - topThick / 2, 0, aparadorGroup, 'Tampo_Madeira_Nobre');
+
+    // -------------------------------------------------------------------------
+    // B. ESTRUTURA TUBULAR EM METALON PRETO FOSCO (COM 6 PÉS E DIVISÓRIAS)
+    // -------------------------------------------------------------------------
+    const halfFW = frameW / 2 - tube / 2;
+    const halfFD = frameD / 2 - tube / 2;
+    const postH = bodyTop - 0.006;
+
+    // 4 Colunas externas nos cantos + sapatas emborrachadas tocando Y = 0
+    [-halfFW, halfFW].forEach((x, xi) => {
+      [-halfFD, halfFD].forEach((z, zi) => {
+        createBeveledMesh(tube, postH, tube, 0.0022, blackSteelMaterial, x, 0.006 + postH / 2, z, structureGroup, `Coluna_Canto_${xi}_${zi}`);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.006, 16), rubberMaterial);
+        pad.position.set(x, 0.003, z);
+        structureGroup.add(pad);
+      });
+    });
+
+    // Longarinas horizontais longitudinais (Frontal e Traseira)
+    const longSpan = frameW - tube * 2;
+    [bodyBottom + tube / 2, upperDividerY, bodyTop - tube / 2].forEach((y, idx) => {
+      [-halfFD, halfFD].forEach((z, zi) => {
+        createBeveledMesh(longSpan, tube, tube, 0.002, blackSteelMaterial, 0, y, z, structureGroup, `Longarina_${idx}_${zi}`);
+      });
+    });
+
+    // Travessas horizontais transversais (Laterais)
+    const sideSpan = frameD - tube * 2;
+    [bodyBottom + tube / 2, upperDividerY, bodyTop - tube / 2].forEach((y, idx) => {
+      [-halfFW, halfFW].forEach((x, xi) => {
+        createBeveledMesh(tube, tube, sideSpan, 0.002, blackSteelMaterial, x, y, 0, structureGroup, `Travessa_Lateral_${idx}_${xi}`);
+      });
+    });
+
+    // Divisão das 3 colunas assimétricas conforme a foto:
+    // Esquerda (Tela): ~35.5% | Centro (2 Gavetas): ~29% | Direita (Contêiner): ~35.5%
+    const leftBayW = longSpan * 0.355;
+    const centerBayW = longSpan * 0.290;
+    const rightBayW = longSpan * 0.355;
+
+    const xDivider1 = -longSpan / 2 + leftBayW;
+    const xDivider2 = xDivider1 + centerBayW;
+
+    // 2 Montantes verticais internos frontais + 2 Pés centrais de apoio até o chão (totalizando 6 pés)
+    [xDivider1, xDivider2].forEach((x, idx) => {
+      createBeveledMesh(tube, bodyH - tube, tube, 0.002, blackSteelMaterial, x, bodyBottom + bodyH / 2, halfFD, structureGroup, `Montante_Frontal_${idx}`);
+      createBeveledMesh(tube, bodyH - tube, tube, 0.002, blackSteelMaterial, x, bodyBottom + bodyH / 2, -halfFD, structureGroup, `Montante_Traseiro_${idx}`);
+    });
+
+    // Os 2 pés centrais de apoio inferior (na linha central X = 0, frontal e traseiro)
+    [-halfFD, halfFD].forEach((z, zi) => {
+      const centerFootH = bodyBottom - 0.006;
+      createBeveledMesh(tube, centerFootH, tube, 0.002, blackSteelMaterial, 0, 0.006 + centerFootH / 2, z, structureGroup, `Pe_Central_${zi}`);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.006, 16), rubberMaterial);
+      pad.position.set(0, 0.003, z);
+      structureGroup.add(pad);
+    });
+
+    // Travessa horizontal intermediária da coluna central (entre as 2 gavetas empilhadas)
+    const centerMidY = bodyBottom + lowerRowH / 2;
+    createBeveledMesh(centerBayW - tube, tube * 0.85, tube, 0.0018, blackSteelMaterial, (xDivider1 + xDivider2) / 2, centerMidY, halfFD, structureGroup, 'Travessa_Gavetas_Centrais');
+
+    // Travessas internas superiores de suporte do tampo
+    [xDivider1, 0, xDivider2].forEach((x, idx) => {
+      createBeveledMesh(tube * 0.85, tube * 0.85, sideSpan, 0.0015, blackSteelMaterial, x, bodyTop - tube / 2, 0, structureGroup, `Suporte_Tampo_${idx}`);
+    });
+
+    // -------------------------------------------------------------------------
+    // C. PAINÉIS LATERAIS HÍBRIDOS (MADEIRA SUPERIOR + CHAPA PRETA COM BARRAS VERTICAIS)
+    // -------------------------------------------------------------------------
+    // Faixa superior lateral (ao lado das gavetas): Madeira nobre encaixada
+    const upperSidePanelH = upperRowH - tube;
+    const upperSidePanelY = upperDividerY + upperRowH / 2;
+
+    // Faixa inferior lateral (ao lado das portas): Chapa preta recuada + 2 barras verticais ("em pé")
+    const lowerSidePanelH = lowerRowH - tube;
+    const lowerSidePanelY = bodyBottom + lowerRowH / 2;
+
+    [-halfFW, halfFW].forEach((x, idx) => {
+      const outwardSign = Math.sign(x);
+
+      // 1. Painel superior em madeira nobre (ao lado das gavetas)
+      createBeveledMesh(
+        0.016,
+        upperSidePanelH,
+        sideSpan,
+        0.002,
+        woodMaterial,
+        x - outwardSign * 0.002,
+        upperSidePanelY,
+        0,
+        panelsGroup,
+        `Painel_Lateral_Superior_Madeira_${idx}`
+      );
+
+      // 2. Chapa metálica preta fosca recuada na parte inferior (ao lado das portas)
+      createBeveledMesh(
+        0.008,
+        lowerSidePanelH,
+        sideSpan,
+        0.001,
+        blackSteelMaterial,
+        x - outwardSign * 0.009,
+        lowerSidePanelY,
+        0,
+        panelsGroup,
+        `Painel_Lateral_Inferior_Chapa_${idx}`
+      );
+
+      // 3. Duas barras verticais ("em pé") de metalon preto dividindo a chapa em 3 colunas
+      const zBar1 = -sideSpan * 0.20;
+      const zBar2 = sideSpan * 0.15;
+      [zBar1, zBar2].forEach((zBar, bIdx) => {
+        createBeveledMesh(
+          0.022,
+          lowerSidePanelH,
+          0.026,
+          0.0015,
+          blackSteelMaterial,
+          x - outwardSign * 0.001,
+          lowerSidePanelY,
+          zBar,
+          panelsGroup,
+          `Barra_Vertical_Lateral_${idx}_${bIdx}`
+        );
+      });
+    });
+
+    // Fundo fechado em chapa preta fosca + Base inferior + Prateleira interna esquerda
+    createBeveledMesh(longSpan, bodyH - tube, 0.008, 0.001, blackSteelMaterial, 0, bodyBottom + bodyH / 2, -halfFD + 0.005, panelsGroup, 'Painel_Traseiro');
+    createBeveledMesh(longSpan, 0.016, sideSpan, 0.0015, blackSteelMaterial, 0, bodyBottom + tube + 0.006, 0, panelsGroup, 'Base_Interna');
+
+    // Prateleira interna no compartimento esquerdo (visível através da tela expandida)
+    const leftBayCenterX = -longSpan / 2 + leftBayW / 2;
+    createBeveledMesh(leftBayW - tube, 0.016, sideSpan - 0.02, 0.0015, woodMaterial, leftBayCenterX, bodyBottom + lowerRowH * 0.50, -0.005, panelsGroup, 'Prateleira_Interna_Esquerda');
+
+    // Divisórias internas verticais entre os 3 módulos
+    [xDivider1, xDivider2].forEach((x, idx) => {
+      createBeveledMesh(0.012, bodyH - tube, sideSpan - 0.01, 0.001, blackSteelMaterial, x, bodyBottom + bodyH / 2, 0, panelsGroup, `Divisoria_Interna_${idx}`);
+    });
+
+    // -------------------------------------------------------------------------
+    // D. PUXADOR TUBULAR PRETO FOSCO (IDÊNTICO PARA AS 5 GAVETAS)
+    // -------------------------------------------------------------------------
+    function attachTubularDrawerHandle(parentGroup, width = 0.21) {
+      const handleGroup = new THREE.Group();
+      handleGroup.name = 'Puxador_Tubular_Preto';
+      handleGroup.position.set(0, 0, 0.011);
+      parentGroup.add(handleGroup);
+
+      const barR = 0.0075;
+      const standoffLen = 0.026;
+      const postOffset = width * 0.34;
+
+      const barGeo = new THREE.CylinderGeometry(barR, barR, width, 20);
+      barGeo.rotateZ(Math.PI / 2);
+      const barMesh = new THREE.Mesh(barGeo, blackSteelMaterial);
+      barMesh.position.z = standoffLen;
+      barMesh.castShadow = true;
+      handleGroup.add(barMesh);
+
+      [-postOffset, postOffset].forEach(px => {
+        const legGeo = new THREE.CylinderGeometry(barR * 0.85, barR * 0.95, standoffLen, 16);
+        legGeo.rotateX(Math.PI / 2);
+        const legMesh = new THREE.Mesh(legGeo, blackSteelMaterial);
+        legMesh.position.set(px, 0, standoffLen * 0.5);
+        legMesh.castShadow = true;
+        handleGroup.add(legMesh);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // E. 5 GAVETAS EM MADEIRA NOBRE (3 SUPERIORES LARGAS + 2 CENTRAIS EMPILHADAS)
+    // -------------------------------------------------------------------------
+    const drawerGroups = [];
+
+    function createDrawerUnit(w, h, x, y, name) {
+      const unit = new THREE.Group();
+      unit.name = name;
+      unit.position.set(x, y, halfFD);
+      unit.userData.baseZ = halfFD;
+      drawersParentGroup.add(unit);
+
+      const frontW = w - tube - 0.008;
+      const frontH = h - tube - 0.008;
+      createBeveledMesh(frontW, frontH, 0.022, 0.003, woodMaterial, 0, 0, 0.002, unit, `${name}_Frente`);
+
+      // Caixaria interna da gaveta (visível ao abrir)
+      const boxD = sideSpan - 0.04;
+      const boxH = frontH - 0.028;
+      createBeveledMesh(frontW - 0.024, 0.010, boxD, 0.001, woodMaterial, 0, -boxH / 2 + 0.005, -boxD / 2, unit);
+      createBeveledMesh(0.012, boxH, boxD, 0.001, woodMaterial, -(frontW - 0.024) / 2 + 0.006, 0, -boxD / 2, unit);
+      createBeveledMesh(0.012, boxH, boxD, 0.001, woodMaterial,  (frontW - 0.024) / 2 - 0.006, 0, -boxD / 2, unit);
+      createBeveledMesh(frontW - 0.024, boxH, 0.012, 0.001, woodMaterial, 0, 0, -boxD + 0.006, unit);
+
+      attachTubularDrawerHandle(unit, Math.min(0.22, frontW * 0.34));
+      drawerGroups.push(unit);
+    }
+
+    const topDrawerY = upperDividerY + upperRowH / 2;
+    const centerBayCenterX = (xDivider1 + xDivider2) / 2;
+    const rightBayCenterX = xDivider2 + rightBayW / 2;
+
+    createDrawerUnit(leftBayW, upperRowH, leftBayCenterX, topDrawerY, 'Gaveta_Superior_Esquerda');
+    createDrawerUnit(centerBayW, upperRowH, centerBayCenterX, topDrawerY, 'Gaveta_Superior_Central');
+    createDrawerUnit(rightBayW, upperRowH, rightBayCenterX, topDrawerY, 'Gaveta_Superior_Direita');
+
+    const smallDrawerH = lowerRowH / 2;
+    createDrawerUnit(centerBayW, smallDrawerH, centerBayCenterX, centerMidY + smallDrawerH / 2, 'Gaveta_Inferior_Superior');
+    createDrawerUnit(centerBayW, smallDrawerH, centerBayCenterX, bodyBottom + smallDrawerH / 2, 'Gaveta_Inferior_Base');
+
+    // -------------------------------------------------------------------------
+    // F. NÍVEL INFERIOR ESQUERDO — 2 PORTAS DE TELA METÁLICA EXPANDIDA + TRINCO
+    // -------------------------------------------------------------------------
+    const doorPivots = [];
+    const doorZoneH = lowerRowH - tube * 1.5 - 0.008;
+    const doorCenterY = bodyBottom + tube / 2 + lowerRowH / 2;
+
+    const meshClearW = leftBayW - tube - 0.008;
+    const meshLeafW = (meshClearW - 0.005) / 2;
+
+    // Trinco superior central na travessa acima das portas de tela (conforme foto)
+    createBeveledMesh(0.036, 0.056, 0.016, 0.002, blackSteelMaterial, leftBayCenterX, upperDividerY - 0.012, halfFD + 0.012, meshDoorsParentGroup, 'Trinco_Superior_Portas_Tela');
+
+    [0, 1].forEach(idx => {
+      const isLeft = idx === 0;
+      const leafCenterX = leftBayCenterX + (isLeft ? -(meshLeafW / 2 + 0.0025) : (meshLeafW / 2 + 0.0025));
+      const hingeX = isLeft ? (leafCenterX - meshLeafW / 2) : (leafCenterX + meshLeafW / 2);
+
+      const pivot = new THREE.Group();
+      pivot.name = isLeft ? 'Porta_Tela_Esquerda_Pivot' : 'Porta_Tela_Direita_Pivot';
+      pivot.position.set(hingeX, doorCenterY, halfFD + 0.003);
+      meshDoorsParentGroup.add(pivot);
+
+      const localX = isLeft ? meshLeafW / 2 : -meshLeafW / 2;
+      const border = 0.025;
+
+      // Moldura metálica preta da porta
+      createBeveledMesh(meshLeafW, border, 0.018, 0.002, blackSteelMaterial, localX,  doorZoneH / 2 - border / 2, 0, pivot);
+      createBeveledMesh(meshLeafW, border, 0.018, 0.002, blackSteelMaterial, localX, -doorZoneH / 2 + border / 2, 0, pivot);
+      createBeveledMesh(border, doorZoneH - border * 2, 0.018, 0.002, blackSteelMaterial, localX - meshLeafW / 2 + border / 2, 0, 0, pivot);
+      createBeveledMesh(border, doorZoneH - border * 2, 0.018, 0.002, blackSteelMaterial, localX + meshLeafW / 2 - border / 2, 0, 0, pivot);
+
+      // Preenchimento interno em tela metálica expandida (grade losangular perfurada)
+      const screenPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(meshLeafW - border * 1.6, doorZoneH - border * 1.6),
+        expandedMeshMaterial
+      );
+      screenPanel.name = isLeft ? 'Tela_Expandida_Esquerda' : 'Tela_Expandida_Direita';
+      screenPanel.position.set(localX, 0, 0);
+      screenPanel.castShadow = true;
+      screenPanel.receiveShadow = true;
+      pivot.add(screenPanel);
+
+      // Puxador vertical central discreto em aço preto fosco
+      const pullX = localX + (isLeft ? (meshLeafW / 2 - border * 0.55) : (-meshLeafW / 2 + border * 0.55));
+      createBeveledMesh(0.010, 0.088, 0.008, 0.002, blackSteelMaterial, pullX, 0, 0.020, pivot);
+      createBeveledMesh(0.010, 0.012, 0.014, 0.001, blackSteelMaterial, pullX,  0.036, 0.012, pivot);
+      createBeveledMesh(0.010, 0.012, 0.014, 0.001, blackSteelMaterial, pullX, -0.036, 0.012, pivot);
+
+      doorPivots.push({ pivot, isLeftHinged: isLeft });
+    });
+
+    // -------------------------------------------------------------------------
+    // G. NÍVEL INFERIOR DIREITO — PORTAS ESTILO CONTÊINER VERMELHO (#a8201a)
+    //    Com 4 dobradiças externas galvanizadas, 2 barras verticais centrais
+    //    de travamento e maçaneta/trava horizontal robusta
+    // -------------------------------------------------------------------------
+    const contClearW = rightBayW - tube - 0.008;
+    const contLeafW = (contClearW - 0.005) / 2;
+
+    function createExternalContainerHinge(parent, hingeEdgeX, y, z, isLeft) {
+      const sign = isLeft ? 1 : -1;
+      const hGroup = new THREE.Group();
+      hGroup.position.set(hingeEdgeX, y, z);
+      parent.add(hGroup);
+
+      // Pino cilíndrico vertical da dobradiça externa
+      const barrel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0075, 0.0075, 0.068, 16),
+        galvanizedMaterial
+      );
+      barrel.castShadow = true;
+      hGroup.add(barrel);
+
+      // Braço/aba triangular-trapezoidal galvanizada sobre a porta com 3 parafusos
+      createBeveledMesh(0.068, 0.032, 0.005, 0.0015, galvanizedMaterial, sign * 0.036, 0, 0.003, hGroup);
+      addBolt(sign * 0.020,  0.008, 0.006, hGroup);
+      addBolt(sign * 0.020, -0.008, 0.006, hGroup);
+      addBolt(sign * 0.056,  0.000, 0.006, hGroup);
+    }
+
+    [0, 1].forEach(idx => {
+      const isLeft = idx === 0;
+      const leafCenterX = rightBayCenterX + (isLeft ? -(contLeafW / 2 + 0.0025) : (contLeafW / 2 + 0.0025));
+      const hingeX = isLeft ? (leafCenterX - contLeafW / 2) : (leafCenterX + contLeafW / 2);
+
+      const pivot = new THREE.Group();
+      pivot.name = isLeft ? 'Porta_Container_Esquerda_Pivot' : 'Porta_Container_Direita_Pivot';
+      pivot.position.set(hingeX, doorCenterY, halfFD + 0.003);
+      containerDoorsParentGroup.add(pivot);
+
+      const localX = isLeft ? contLeafW / 2 : -contLeafW / 2;
+      const doorThick = 0.020;
+
+      // Painel principal em chapa metálica corrugada vermelha (#a8201a)
+      createBeveledMesh(contLeafW, doorZoneH, doorThick, 0.0025, containerRedMaterial, localX, 0, 0, pivot, isLeft ? 'Folha_Container_Esq' : 'Folha_Container_Dir');
+
+      // 4 Nervuras horizontais em alto-relevo (corrugação estilo contêiner marítimo)
+      const ribCount = 4;
+      const innerH = doorZoneH - 0.055;
+      for (let r = 0; r < ribCount; r++) {
+        const ry = -innerH / 2 + (r + 0.5) * (innerH / ribCount);
+        createBeveledMesh(contLeafW - 0.032, 0.026, 0.008, 0.002, containerRedMaterial, localX, ry, doorThick / 2 + 0.003, pivot);
+      }
+
+      // 4 Dobradiças externas em aço galvanizado (2 na porta esquerda, 2 na direita)
+      [-doorZoneH * 0.34, doorZoneH * 0.34].forEach(hy => {
+        createExternalContainerHinge(pivot, 0, hy, doorThick / 2 + 0.006, isLeft);
+      });
+
+      // 2 Barras verticais centrais de travamento (1 em cada folha junto ao encontro central)
+      const innerEdgeLocalX = isLeft ? contLeafW : -contLeafW;
+      const rodLocalX = innerEdgeLocalX + (isLeft ? -0.024 : 0.024);
+      const rodZ = doorThick / 2 + 0.015;
+
+      const rod = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0075, 0.0075, doorZoneH + 0.036, 16),
+        galvanizedMaterial
+      );
+      rod.position.set(rodLocalX, 0, rodZ);
+      rod.castShadow = true;
+      pivot.add(rod);
+
+      // Suportes e cames superiores/inferiores em aço galvanizado (conforme a foto)
+      [-doorZoneH * 0.44, doorZoneH * 0.44].forEach(gy => {
+        createBeveledMesh(0.026, 0.022, 0.016, 0.002, galvanizedMaterial, rodLocalX, gy, doorThick / 2 + 0.008, pivot);
+        addBolt(rodLocalX - 0.007, gy, doorThick / 2 + 0.017, pivot);
+        addBolt(rodLocalX + 0.007, gy, doorThick / 2 + 0.017, pivot);
+      });
+
+      // Cames nas pontas das barras verticais (travando nas travessas superior e inferior)
+      [-doorZoneH / 2 - 0.012, doorZoneH / 2 + 0.012].forEach(cy => {
+        createBeveledMesh(0.028, 0.022, 0.020, 0.002, galvanizedMaterial, rodLocalX, cy, doorThick / 2 + 0.012, pivot);
+        addBolt(rodLocalX, cy, doorThick / 2 + 0.023, pivot);
+      });
+
+      // Maçaneta / trava horizontal robusta em aço galvanizado no centro da porta direita
+      if (!isLeft) {
+        const handleY = -0.018;
+        // Bloco de acoplamento na haste vertical direita
+        createBeveledMesh(0.036, 0.044, 0.024, 0.002, galvanizedMaterial, rodLocalX, handleY, rodZ + 0.005, pivot);
+        // Alavanca horizontal robusta estendendo-se para a direita sobre a porta vermelha
+        createBeveledMesh(0.185, 0.020, 0.012, 0.0025, galvanizedMaterial, rodLocalX + 0.095, handleY, rodZ + 0.012, pivot);
+        // Guia de encaixe/retentor da trava na chapa vermelha
+        createBeveledMesh(0.024, 0.046, 0.018, 0.002, galvanizedMaterial, rodLocalX + 0.145, handleY, doorThick / 2 + 0.009, pivot);
+      }
+
+      doorPivots.push({ pivot, isLeftHinged: isLeft });
+    });
+
+    // =========================================================================
+    // 7. LINHAS DE COTA TÉCNICAS 3D (2,30m x 0,60m x 1,03m — FORA DO .GLB)
+    // =========================================================================
+    const dimensionsGroup = new THREE.Group();
+    scene.add(dimensionsGroup);
+
+    function createTextSprite(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = 'rgba(15, 18, 24, 0.90)';
+      ctx.beginPath();
+      ctx.roundRect(16, 8, 224, 48, 12);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.78)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.font = 'bold 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      sprite.scale.set(0.42, 0.105, 1);
+      return sprite;
+    }
+
+    function addDimensionLine(p1, p2, labelText, labelOffset) {
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xef4444 });
+      dimensionsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]), lineMat));
+
+      const tickSize = 0.025;
+      [p1, p2].forEach(pt => {
+        dimensionsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(pt[0], pt[1] - tickSize, pt[2]),
+          new THREE.Vector3(pt[0], pt[1] + tickSize, pt[2])
+        ]), lineMat));
+      });
+
+      const sprite = createTextSprite(labelText);
+      sprite.position.set(
+        (p1[0] + p2[0]) / 2 + labelOffset[0],
+        (p1[1] + p2[1]) / 2 + labelOffset[1],
+        (p1[2] + p2[2]) / 2 + labelOffset[2]
+      );
+      dimensionsGroup.add(sprite);
+    }
+
+    addDimensionLine([-W / 2, 0.02, D / 2 + 0.16], [W / 2, 0.02, D / 2 + 0.16], '2,30 m', [0, 0.06, 0]);
+    addDimensionLine([W / 2 + 0.16, 0.02, -D / 2], [W / 2 + 0.16, 0.02, D / 2], '0,60 m', [0.12, 0.06, 0]);
+    addDimensionLine([W / 2 + 0.16, 0, D / 2 + 0.16], [W / 2 + 0.16, H, D / 2 + 0.16], '1,03 m', [0.15, 0, 0]);
+
+    // =========================================================================
+    // 8. EXPORTAÇÃO glTF 2.0 BINÁRIO (.GLB) EXCLUSIVA DO GRUPO DO MÓVEL
+    // =========================================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3500);
+    }
+
+    const btnExportGlb = document.getElementById('btn-export-glb');
+    const btnExportLabel = btnExportGlb.querySelector('span');
+
+    function triggerGlbDownload() {
+      if (btnExportGlb.disabled) return;
+      btnExportGlb.disabled = true;
+      btnExportLabel.textContent = 'Gerando .GLB...';
+
+      setTimeout(() => {
+        const exporter = new GLTFExporter();
+        exporter.parse(
+          aparadorGroup,
+          (result) => {
+            const blob = new Blob([result], { type: 'model/gltf-binary' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.style.display = 'none';
+            link.href = url;
+            link.download = 'estacao-de-trabalho-industrial.glb';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            btnExportGlb.disabled = false;
+            btnExportLabel.textContent = 'Baixar Modelo (.GLB)';
+            showToast('Arquivo estacao-de-trabalho-industrial.glb baixado com sucesso!');
+          },
+          (error) => {
+            console.error('Erro ao exportar GLB:', error);
+            btnExportGlb.disabled = false;
+            btnExportLabel.textContent = 'Baixar Modelo (.GLB)';
+            showToast('Erro ao gerar o arquivo .GLB.');
+          },
+          { binary: true }
+        );
+      }, 40);
+    }
+
+    btnExportGlb.addEventListener('click', triggerGlbDownload);
+
+    const linkDownloadGlb = document.getElementById('link-download-glb');
+    if (linkDownloadGlb) {
+      linkDownloadGlb.addEventListener('click', (e) => {
+        e.preventDefault();
+        triggerGlbDownload();
+      });
+    }
+
+    // =========================================================================
+    // 9. CONTROLES INTERATIVOS & ENQUADRAMENTO RESPONSIVO (DESKTOP / MOBILE)
+    // =========================================================================
+    const hudHeader = document.getElementById('hud-header');
+    const btnToggleInfo = document.getElementById('btn-toggle-info');
+    if (btnToggleInfo) {
+      btnToggleInfo.addEventListener('click', () => {
+        hudHeader.classList.toggle('collapsed');
+        btnToggleInfo.textContent = hudHeader.classList.contains('collapsed') ? 'Medidas' : 'Ocultar';
+      });
+    }
+
+    let doorsOpen = false;
+    let targetDoorAngle = 0;
+    let currentDoorAngle = 0;
+
+    let drawersOpen = false;
+    let targetDrawerZ = 0;
+    let currentDrawerZ = 0;
+
+    let isWireframe = false;
+
+    const btnDoors = document.getElementById('btn-doors');
+    btnDoors.addEventListener('click', () => {
+      doorsOpen = !doorsOpen;
+      targetDoorAngle = doorsOpen ? Math.PI * 0.44 : 0;
+      btnDoors.classList.toggle('active', doorsOpen);
+    });
+
+    const btnDrawers = document.getElementById('btn-drawers');
+    btnDrawers.addEventListener('click', () => {
+      drawersOpen = !drawersOpen;
+      targetDrawerZ = drawersOpen ? 0.22 : 0;
+      btnDrawers.classList.toggle('active', drawersOpen);
+    });
+
+    const btnDimensions = document.getElementById('btn-dimensions');
+    btnDimensions.addEventListener('click', () => {
+      dimensionsGroup.visible = !dimensionsGroup.visible;
+      btnDimensions.classList.toggle('active', dimensionsGroup.visible);
+    });
+
+    const btnWireframe = document.getElementById('btn-wireframe');
+    btnWireframe.addEventListener('click', () => {
+      isWireframe = !isWireframe;
+      allMaterials.forEach(mat => {
+        mat.wireframe = isWireframe;
+      });
+      btnWireframe.classList.toggle('active', isWireframe);
+    });
+
+    function getResponsiveFactor() {
+      const aspect = window.innerWidth / window.innerHeight;
+      return aspect < 1 ? Math.min(1.85, Math.max(1.15, 1.08 / aspect)) : 1.0;
+    }
+
+    function getCameraPreset(viewKey) {
+      const scale = getResponsiveFactor();
+      const presets = {
+        iso:    { pos: [-2.45 * scale, 1.45 * Math.sqrt(scale), 2.85 * scale], target: [0, 0.50, 0] },
+        front:  { pos: [0, 0.62, 3.45 * scale],                                target: [0, 0.52, 0] },
+        side:   { pos: [2.55 * scale, 0.65, 0],                                target: [0, 0.52, 0] },
+        top:    { pos: [0, 3.55 * scale, 0.01],                                target: [0, 0.50, 0] },
+        detail: { pos: [0.42 * scale, 0.48, 1.25 * scale],                     target: [0.68, 0.36, 0.26] }
+      };
+      return presets[viewKey] || presets.iso;
+    }
+
+    let currentView = 'iso';
+    let camAnim = null;
+
+    function updateResponsiveCamera(immediate = false) {
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.fov = aspect < 0.75 ? 46 : (aspect < 1.1 ? 42 : 38);
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloomPass.setSize(window.innerWidth, window.innerHeight);
+
+      if (immediate) {
+        const preset = getCameraPreset(currentView);
+        camera.position.set(...preset.pos);
+        controls.target.set(...preset.target);
+        controls.update();
+      }
+    }
+
+    updateResponsiveCamera(true);
+
+    const camButtons = document.querySelectorAll('.hud-cameras button');
+    camButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentView = btn.dataset.view;
+        const preset = getCameraPreset(currentView);
+
+        camButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...preset.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...preset.target),
+          progress: 0
+        };
+      });
+    });
+
+    controls.addEventListener('start', () => {
+      camAnim = null;
+    });
+
+    window.addEventListener('resize', () => updateResponsiveCamera(false));
+
+    // =========================================================================
+    // 10. LOOP DE ANIMAÇÃO
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (Math.abs(currentDoorAngle - targetDoorAngle) > 0.001) {
+        currentDoorAngle += (targetDoorAngle - currentDoorAngle) * Math.min(1, dt * 8);
+        doorPivots.forEach(({ pivot, isLeftHinged }) => {
+          pivot.rotation.y = isLeftHinged ? -currentDoorAngle : currentDoorAngle;
+        });
+      }
+
+      if (Math.abs(currentDrawerZ - targetDrawerZ) > 0.0005) {
+        currentDrawerZ += (targetDrawerZ - currentDrawerZ) * Math.min(1, dt * 9);
+        drawerGroups.forEach((drawer, idx) => {
+          const offset = Math.max(0, currentDrawerZ - idx * 0.007);
+          drawer.position.z = drawer.userData.baseZ + offset;
+        });
+      }
+
+      if (camAnim) {
+        camAnim.progress += dt * 2.4;
+        const t = Math.min(1, camAnim.progress);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+
+        if (t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
